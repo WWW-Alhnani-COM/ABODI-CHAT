@@ -235,11 +235,15 @@ try {
   console.log("- Clearing one draft did not affect the other.");
   console.log("- Completing a message updated the room's latest message and cleared only the author's draft.");
   console.log("- A third participant was rejected with HTTP 409.");
-  console.log("- Room creation was throttled after five attempts from the same IP.");\n  console.log("- Unauthenticated WebSocket access was rejected with HTTP 401.");
+  console.log("- Room creation was throttled after five attempts from the same IP.");
+  console.log("- Unauthenticated WebSocket access was rejected with HTTP 401.");
 } finally {
   for (const client of clients) client.close();
   if (roomId) {
     await pool.query("DELETE FROM rooms WHERE id = $1", [roomId]).catch(() => undefined);
+  }
+  if (rateLimitedRoomIds.length) {
+    await pool.query("DELETE FROM rooms WHERE id = ANY($1::uuid[])", [rateLimitedRoomIds]).catch(() => undefined);
   }
   await pool.end();
   server.kill("SIGTERM");
