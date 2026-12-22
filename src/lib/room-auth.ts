@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 
 export const SESSION_COOKIE = "abodi_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -40,8 +40,7 @@ export async function getCurrentMember() {
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const tokenHash = hashSecret(token);
-  const result = await db.query(
+  const result = await getDb().query(
     `SELECT m.id AS member_id, m.room_id, m.participant_slot
      FROM room_members m
      JOIN rooms r ON r.id = m.room_id
@@ -49,7 +48,7 @@ export async function getCurrentMember() {
        AND m.session_expires_at > now()
        AND r.status = 'active'
      LIMIT 1`,
-    [tokenHash],
+    [hashSecret(token)],
   );
 
   return (result.rows[0] as {
@@ -60,8 +59,7 @@ export async function getCurrentMember() {
 }
 
 export function hasSameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  return origin === request.nextUrl.origin;
+  return request.headers.get("origin") === request.nextUrl.origin;
 }
 
 export function isValidInviteToken(value: unknown): value is string {
