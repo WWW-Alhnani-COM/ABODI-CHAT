@@ -9,7 +9,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "node server.mjs",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test"
   },
   "dependencies": {
     "@neondatabase/serverless": "latest",
