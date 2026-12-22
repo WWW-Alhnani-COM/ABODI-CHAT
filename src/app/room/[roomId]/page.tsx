@@ -23,6 +23,7 @@ export default function WritingRoomPage() {
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftRef = useRef("");
+  const hasLocalEdits = useRef(false);
   const [draft, setDraft] = useState("");
   const [peerDraft, setPeerDraft] = useState("");
   const [lastCompleted, setLastCompleted] = useState("");
@@ -34,7 +35,9 @@ export default function WritingRoomPage() {
 
   const transmit = useCallback((payload: { type: string; content: string }) => {
     const socket = socketRef.current;
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(payload));
+    if (socket?.readyState !== WebSocket.OPEN) return false;
+    socket.send(JSON.stringify(payload));
+    return true;
   }, []);
 
   useEffect(() => {
@@ -65,14 +68,18 @@ export default function WritingRoomPage() {
           retryDelay = 1000;
           setConnected(true);
           setError("");
-          if (draftRef.current) socket.send(JSON.stringify({ type: "draft", content: draftRef.current }));
         };
         socket.onmessage = (event) => {
           let message: ServerMessage;
           try { message = JSON.parse(String(event.data)) as ServerMessage; } catch { return; }
           if (message.type === "snapshot") {
-            setDraft(message.ownDraft ?? "");
-            draftRef.current = message.ownDraft ?? "";
+            if (hasLocalEdits.current) {
+              const sent = transmit({ type: draftRef.current ? "draft" : "clear", content: draftRef.current });
+              if (sent) hasLocalEdits.current = false;
+            } else {
+              setDraft(message.ownDraft ?? "");
+              draftRef.current = message.ownDraft ?? "";
+            }
             setPeerDraft(message.peerDraft ?? "");
             setLastCompleted(message.lastCompletedMessage ?? "");
           } else if (message.type === "draft") {
@@ -85,6 +92,7 @@ export default function WritingRoomPage() {
             if (message.participantSlot === session.participantSlot) {
               setDraft("");
               draftRef.current = "";
+              hasLocalEdits.current = false;
             } else {
               setPeerDraft("");
             }
@@ -120,9 +128,11 @@ export default function WritingRoomPage() {
   function updateDraft(value: string) {
     setDraft(value);
     draftRef.current = value;
+    hasLocalEdits.current = true;
     if (draftTimer.current) clearTimeout(draftTimer.current);
     draftTimer.current = setTimeout(() => {
-      transmit({ type: value ? "draft" : "clear", content: value });
+      const sent = transmit({ type: value ? "draft" : "clear", content: value });
+      if (sent) hasLocalEdits.current = false;
     }, 70);
   }
 
@@ -130,7 +140,8 @@ export default function WritingRoomPage() {
     if (draftTimer.current) clearTimeout(draftTimer.current);
     setDraft("");
     draftRef.current = "";
-    transmit({ type: "clear", content: "" });
+    const sent = transmit({ type: "clear", content: "" });
+    hasLocalEdits.current = !sent;
   }
 
   function completeDraft() {
