@@ -4,7 +4,7 @@ import next from "next";
 import { Pool } from "@neondatabase/serverless";
 import { WebSocketServer, WebSocket } from "ws";
 import { parseClientMessage } from "./server/live-protocol.mjs";
-import { RATE_LIMITS, FixedWindowRateLimiter, getClientIp } from "./server/rate-limit.mjs";
+import { RATE_LIMITS, FixedWindowRateLimiter, getClientIp } from "./src/lib/rate-limit.mjs";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "0.0.0.0";
