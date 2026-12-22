@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { RATE_LIMITS, SlidingWindowRateLimiter, getClientIp } from "../../../../server/rate-limit.mjs";
+import { RATE_LIMITS, FixedWindowRateLimiter, getClientIp } from "../../../../server/rate-limit.mjs";
 import {
   createSecret,
   hashSecret,
@@ -11,7 +11,7 @@ import {
 
 export const runtime = "nodejs";
 
-const joinRoomLimiter = new SlidingWindowRateLimiter(RATE_LIMITS.joinRoom);
+const joinRoomLimiter = new FixedWindowRateLimiter(RATE_LIMITS.joinRoom);
 
 export async function POST(request: NextRequest) {
   if (!hasSameOrigin(request)) {
