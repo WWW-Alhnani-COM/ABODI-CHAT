@@ -156,7 +156,7 @@ export default function WritingRoomPage() {
 
       <section className="room-content">
         <div className="room-heading">
-          <span className="room-kicker"><LockKeyhole size={13} /> مساحة مشفّرة بالجلسة الخاصة</span>
+          <span className="room-kicker"><LockKeyhole size={13} /> جلسة خاصة محمية</span>
           <h1>مساحة الكتابة</h1>
           <p>اكتب بحرية؛ سيظهر ما تكتبه للطرف الآخر مباشرة.</p>
         </div>
