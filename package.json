@@ -11,7 +11,8 @@
     "start": "node server.mjs",
     "lint": "eslint .",
     "test": "node --test",
-    "test:server": "node tests/server-smoke.mjs"
+    "test:server": "node tests/server-smoke.mjs",
+    "test:integration": "node tests/live-room.integration.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "latest",
