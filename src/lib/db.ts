@@ -5,22 +5,24 @@ const globalForDb = globalThis as typeof globalThis & {
   abodiPool?: Pool;
 };
 
-function createPool() {
+export function getDb() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL is not configured");
   }
 
-  return new Pool({
+  if (globalForDb.abodiPool) return globalForDb.abodiPool;
+
+  const pool = new Pool({
     connectionString,
     max: 5,
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 30_000,
   });
-}
 
-export const db = globalForDb.abodiPool ?? createPool();
+  if (process.env.NODE_ENV !== "production") {
+    globalForDb.abodiPool = pool;
+  }
 
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.abodiPool = db;
+  return pool;
 }
