@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, Check, LockKeyhole, QrCode, Sparkles, UsersRound } from "lucide-react";
 
@@ -18,22 +19,16 @@ function getInviteToken(value: string) {
   }
 }
 
-export default function HomePage() {
+function HomeContent() {
   const router = useRouter();
-  const [view, setView] = useState<View>("home");
-  const [inviteInput, setInviteInput] = useState("");
+  const searchParams = useSearchParams();
+  const urlToken = searchParams.get("token") ?? "";
+  const [view, setView] = useState<View>(urlToken ? "join" : "home");
+  const [inviteInput, setInviteInput] = useState(urlToken);
   const [inviteUrl, setInviteUrl] = useState("");
   const [roomId, setRoomId] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get("token");
-    if (token) {
-      setInviteInput(token);
-      setView("join");
-    }
-  }, []);
 
   async function createRoom() {
     setLoading(true);
@@ -81,10 +76,10 @@ export default function HomePage() {
   return (
     <main className="shell">
       <header className="topbar">
-        <a className="wordmark" href="/" aria-label="ABODI CHAT">
+        <Link className="wordmark" href="/" aria-label="ABODI CHAT">
           <span className="wordmark-en">ABODI CHAT</span>
           <span className="wordmark-ar">عبودي شات</span>
-        </a>
+        </Link>
         <span className="private-label"><LockKeyhole size={14} /> مساحة خاصة</span>
       </header>
 
@@ -171,5 +166,13 @@ export default function HomePage() {
         <span className="footer-lock"><LockKeyhole size={13} /> وصول خاص بعضوية الغرفة</span>
       </footer>
     </main>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<main className="shell" aria-busy="true" />}>
+      <HomeContent />
+    </Suspense>
   );
 }
