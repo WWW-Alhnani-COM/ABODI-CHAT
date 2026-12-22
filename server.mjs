@@ -109,6 +109,7 @@ wss.on("connection", async (ws) => {
       lastCompletedAt: row.last_completed_at,
       ownDraft: row.own_draft ?? "",
       peerDraft: row.peer_draft ?? "",
+      peerConnected: [...(socketsByRoom.get(roomId) ?? [])].some((peerSocket) => peerSocket !== ws && peerSocket.slot !== ws.slot),
     });
     broadcast(roomId, ws, { type: "presence", connected: true });
   } catch {
