@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import {
   clearSessionCookie,
   getCurrentMember,
@@ -28,7 +28,7 @@ export async function DELETE() {
   const token = cookieStore.get(SESSION_COOKIE)?.value;
 
   if (token) {
-    await db.query(
+    await getDb().query(
       "UPDATE room_members SET session_expires_at = now() WHERE session_token_hash = $1",
       [hashSecret(token)],
     );
