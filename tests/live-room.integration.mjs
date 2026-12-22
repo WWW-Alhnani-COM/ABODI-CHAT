@@ -26,7 +26,7 @@ const server = spawn(process.execPath, ["server.mjs"], {
 });
 
 const hash = (value) => createHash("sha256").update(value, "utf8").digest("hex");
-const secret = () => randomBytes(32).toString("hex");
+const secret = () => randomBytes(32).toString("base64url");
 const assert = (condition, message) => {
   if (!condition) throw new Error(message);
 };
