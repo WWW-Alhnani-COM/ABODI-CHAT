@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, Check, LockKeyhole, QrCode, Sparkles, UsersRound } from "lucide-react";
+import { ArrowLeft, LockKeyhole, QrCode, Sparkles, UsersRound } from "lucide-react";
 
 type View = "home" | "create" | "join";
 
@@ -164,8 +164,6 @@ function HomeContent() {
             <button className="text-button" onClick={() => { setView("home"); setError(""); }}>رجوع</button>
           </div>
         )}
-
-
       </section>
 
       <footer className="footer">
