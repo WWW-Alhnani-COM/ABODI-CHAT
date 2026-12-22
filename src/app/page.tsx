@@ -133,7 +133,15 @@ function HomeContent() {
           </div>
         )}
 
-        {view === "join" && (
+        {view === "join" && urlToken && loading && (
+          <div className="panel" role="status" aria-live="polite">
+            <div className="panel-icon"><LockKeyhole size={22} /></div>
+            <h2>جارٍ الانضمام إلى الغرفة</h2>
+            <p>يتم التحقق من الدعوة وفتح مساحة الكتابة مباشرة...</p>
+          </div>
+        )}
+
+        {view === "join" && !(urlToken && loading) && (
           <div className="panel">
             <div className="panel-icon"><UsersRound size={22} /></div>
             <h2>الانضمام إلى غرفة</h2>
