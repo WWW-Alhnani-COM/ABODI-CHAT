@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
 
     await client.query("COMMIT");
 
-    const inviteUrl = new URL("/join", request.nextUrl.origin);
+    const inviteUrl = new URL("/", request.nextUrl.origin);
     inviteUrl.searchParams.set("token", inviteToken);
 
     const response = NextResponse.json({
