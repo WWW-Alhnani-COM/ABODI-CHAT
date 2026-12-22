@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "node server.mjs",
     "lint": "eslint .",
-    "test": "node --test"
+    "test": "node --test",
+    "test:server": "node tests/server-smoke.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "latest",
