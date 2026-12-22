@@ -14,7 +14,7 @@ Private, real-time writing space for exactly two participants.
 - `POST /api/rooms/join` consumes a valid invitation and establishes the second participant's session.
 - `GET /api/rooms/session` checks the current session.
 - `DELETE /api/rooms/session` revokes the current session.
-- Invitation tokens expire after 10 minutes and are stored as SHA-256 hashes.
+- Invitation tokens expire after 10 minutes and are stored as SHA-256 hashes.\n- Server-side per-IP rate limits: 5 room-creation attempts per 10 minutes, 10 QR-join attempts per 10 minutes, and 5 WebSocket upgrade attempts per minute. Rejected requests receive HTTP 429 with a `Retry-After` header.
 - Session secrets are random 256-bit values; only their hashes are stored in PostgreSQL.
 - Session cookies are HttpOnly, SameSite=Lax, and Secure in production.
 - A transaction locks the room and invitation during join, while the database's unique participant-slot constraint provides a second line of defense against a third member.
@@ -42,7 +42,7 @@ See `.env.example`.
 - Arabic text: `#4169E1`
 
 ## Current implementation boundary
-Room creation, QR invitation issuance, joining, and session validation/revocation are implemented in API route handlers. The live writing room uses an authenticated WebSocket endpoint at `/ws`; each member has one replaceable draft row, and completing a draft updates only the latest completed message. Protocol unit tests run with `npm test`. Database-backed multi-client concurrency tests and rate limiting remain follow-up work.
+Room creation, QR invitation issuance, joining, and session validation/revocation are implemented in API route handlers. The live writing room uses an authenticated WebSocket endpoint at `/ws`; each member has one replaceable draft row, and completing a draft updates only the latest completed message. Protocol unit tests run with `npm test`. Database-backed multi-client concurrency tests are covered by the integration test. Rate limits are enforced in process memory and reset when the service restarts; if the service is scaled to multiple instances, use a shared rate-limit store to enforce a global per-IP quota.
 
 ## Running locally
 - `npm install`
