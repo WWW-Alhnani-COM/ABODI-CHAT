@@ -116,7 +116,9 @@ wss.on("connection", async (ws) => {
     return;
   }
 
-  ws.on("message", async (raw) => {
+  let messageQueue = Promise.resolve();
+  ws.on("message", (raw) => {
+    messageQueue = messageQueue.then(async () => {
     const message = parseClientMessage(raw.toString());
     if (!message) {
       send(ws, { type: "error", message: "صيغة الرسالة غير صالحة أو تجاوزت الحد المسموح." });
@@ -190,6 +192,7 @@ wss.on("connection", async (ws) => {
     } catch {
       send(ws, { type: "error", message: "تعذر حفظ المسودة." });
     }
+    }).catch(() => send(ws, { type: "error", message: "تعذر معالجة الرسالة." }));
   });
 
   ws.on("close", () => {
