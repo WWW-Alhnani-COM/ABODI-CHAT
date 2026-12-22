@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { RATE_LIMITS, FixedWindowRateLimiter, getClientIp } from "@/lib/rate-limit.mjs";
+import { getPublicAppOrigin } from "@/lib/public-origin.mjs";
 import {
   createSecret,
   hashSecret,
@@ -55,7 +56,9 @@ export async function POST(request: NextRequest) {
 
     await client.query("COMMIT");
 
-    const inviteUrl = new URL("/", request.nextUrl.origin);
+    // Build QR links from the public deployment origin, never the internal
+    // bind address (0.0.0.0:PORT) used by the Render web process.
+    const inviteUrl = new URL("/", getPublicAppOrigin(request.headers));
     inviteUrl.searchParams.set("token", inviteToken);
 
     const response = NextResponse.json({
