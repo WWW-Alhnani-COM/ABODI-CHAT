@@ -1,4 +1,4 @@
-export class SlidingWindowRateLimiter {
+export class FixedWindowRateLimiter {
   constructor({ limit, windowMs, maxKeys = 10_000 }) {
     if (!Number.isInteger(limit) || limit < 1) throw new TypeError("limit must be a positive integer");
     if (!Number.isFinite(windowMs) || windowMs < 1) throw new TypeError("windowMs must be positive");
