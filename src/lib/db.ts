@@ -11,18 +11,14 @@ export function getDb() {
     throw new Error("DATABASE_URL is not configured");
   }
 
-  if (globalForDb.abodiPool) return globalForDb.abodiPool;
-
-  const pool = new Pool({
-    connectionString,
-    max: 5,
-    connectionTimeoutMillis: 10_000,
-    idleTimeoutMillis: 30_000,
-  });
-
-  if (process.env.NODE_ENV !== "production") {
-    globalForDb.abodiPool = pool;
+  if (!globalForDb.abodiPool) {
+    globalForDb.abodiPool = new Pool({
+      connectionString,
+      max: 5,
+      connectionTimeoutMillis: 10_000,
+      idleTimeoutMillis: 30_000,
+    });
   }
 
-  return pool;
+  return globalForDb.abodiPool;
 }
