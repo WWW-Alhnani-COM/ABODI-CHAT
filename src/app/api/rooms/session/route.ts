@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
 import {
-  clearSessionCookie,\n  hasSameOrigin,
+  clearSessionCookie,
   getCurrentMember,
+  hasSameOrigin,
   hashSecret,
   SESSION_COOKIE,
 } from "@/lib/room-auth";
@@ -23,7 +24,11 @@ export async function GET() {
   });
 }
 
-export async function DELETE(request: NextRequest) {\n  if (!hasSameOrigin(request)) {\n    return NextResponse.json({ error: "طلب غير صالح." }, { status: 403 });\n  }
+export async function DELETE(request: NextRequest) {
+  if (!hasSameOrigin(request)) {
+    return NextResponse.json({ error: "طلب غير صالح." }, { status: 403 });
+  }
+
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
 
