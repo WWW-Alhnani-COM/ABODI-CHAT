@@ -25,6 +25,7 @@ export default function WritingRoomPage() {
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftRef = useRef("");
   const hasLocalEdits = useRef(false);
+  const hasSnapshot = useRef(false);
   const [draft, setDraft] = useState("");
   const [peerDraft, setPeerDraft] = useState("");
   const [lastCompleted, setLastCompleted] = useState("");
@@ -61,6 +62,7 @@ export default function WritingRoomPage() {
         setParticipantSlot(session.participantSlot);
 
         const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        hasSnapshot.current = false;
         const socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
         socketRef.current = socket;
 
@@ -74,9 +76,10 @@ export default function WritingRoomPage() {
           let message: ServerMessage;
           try { message = JSON.parse(String(event.data)) as ServerMessage; } catch { return; }
           if (message.type === "snapshot") {
+            hasSnapshot.current = true;
             if (hasLocalEdits.current) {
               const sent = transmit({ type: draftRef.current ? "draft" : "clear", content: draftRef.current });
-              if (sent) hasLocalEdits.current = false;
+              if (sent && hasSnapshot.current) hasLocalEdits.current = false;
             } else {
               setDraft(message.ownDraft ?? "");
               draftRef.current = message.ownDraft ?? "";
@@ -125,7 +128,7 @@ export default function WritingRoomPage() {
       socketRef.current?.close();
       socketRef.current = null;
     };
-  }, [roomId, router]);
+  }, [roomId, router, transmit]);
 
   function updateDraft(value: string) {
     setDraft(value);
@@ -143,7 +146,7 @@ export default function WritingRoomPage() {
     setDraft("");
     draftRef.current = "";
     const sent = transmit({ type: "clear", content: "" });
-    hasLocalEdits.current = !sent;
+    hasLocalEdits.current = !sent || !hasSnapshot.current;
   }
 
   function completeDraft() {
