@@ -4,7 +4,7 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-export class SlidingWindowRateLimiter {
+export class FixedWindowRateLimiter {
   constructor(options: { limit: number; windowMs: number; maxKeys?: number });
   consume(key: string, now?: number): RateLimitResult;
   prune(now?: number): void;
