@@ -59,11 +59,17 @@ export class FixedWindowRateLimiter {
 }
 
 export function getClientIp(headers) {
-  const forwardedFor = headers?.get?.("x-forwarded-for");
+  const readHeader = (name) => {
+    if (typeof headers?.get === "function") return headers.get(name);
+    const value = headers?.[name] ?? headers?.[name.toLowerCase()];
+    return Array.isArray(value) ? value[0] : value;
+  };
+
+  const forwardedFor = readHeader("x-forwarded-for");
   const firstForwardedIp = forwardedFor?.split(",")[0]?.trim();
   if (firstForwardedIp) return firstForwardedIp;
 
-  const realIp = headers?.get?.("x-real-ip")?.trim();
+  const realIp = readHeader("x-real-ip")?.trim();
   return realIp || "unknown";
 }
 
