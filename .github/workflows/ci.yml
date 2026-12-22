@@ -2,9 +2,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, feature/neon-database-foundation]
+    branches: [main, feature/neon-database-foundation, feature/live-writing-room]
   push:
-    branches: [main, feature/backend-room-authentication, feature/live-writing-room]
+    branches: [main, feature/backend-room-authentication, feature/live-writing-room, feature/rate-limiting]
 
 jobs:
   validate:
