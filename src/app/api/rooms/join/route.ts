@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import {
   createSecret,
   hashSecret,
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   const inviteHash = hashSecret(token);
   const sessionToken = createSecret();
   const sessionHash = hashSecret(sessionToken);
-  const client = await db.connect();
+  const client = await getDb().connect();
 
   try {
     await client.query("BEGIN");
