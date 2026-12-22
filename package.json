@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node server.mjs",
     "lint": "eslint ."
   },
   "dependencies": {
@@ -18,7 +18,8 @@
     "qrcode.react": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "server-only": "latest"
+    "server-only": "latest",
+    "ws": "latest"
   },
   "devDependencies": {
     "@types/node": "latest",
