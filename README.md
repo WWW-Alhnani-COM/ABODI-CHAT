@@ -6,7 +6,7 @@ Private, real-time writing space for exactly two participants.
 - Next.js + TypeScript (Node.js 22+)
 - Neon PostgreSQL for persistent room state
 - Server-managed authentication sessions
-- WebSocket for live draft updates (separate implementation stage)
+- Custom Node.js WebSocket server for authenticated live draft updates
 - Render for deployment
 
 ## Room authentication
@@ -42,4 +42,12 @@ See `.env.example`.
 - Arabic text: `#4169E1`
 
 ## Current implementation boundary
-Room creation, QR invitation issuance, joining, and session validation/revocation are implemented in API route handlers. Rate limiting, automated integration tests, live WebSocket draft transport, and the writing-room page remain follow-up work.
+Room creation, QR invitation issuance, joining, and session validation/revocation are implemented in API route handlers. The live writing room uses an authenticated WebSocket endpoint at `/ws`; each member has one replaceable draft row, and completing a draft updates only the latest completed message. Protocol unit tests run with `npm test`. Database-backed multi-client concurrency tests and rate limiting remain follow-up work.
+
+## Running locally
+- `npm install`
+- Set `DATABASE_URL` in the server environment.
+- `npm run dev` (custom Next.js + WebSocket server)
+- `npm test`
+- `npm run lint`
+- `npm run build`
