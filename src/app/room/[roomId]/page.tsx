@@ -13,6 +13,7 @@ type ServerMessage = {
   lastCompletedMessage?: string | null;
   message?: string;
   connected?: boolean;
+  peerConnected?: boolean;
   participantSlot?: number;
 };
 
@@ -81,6 +82,7 @@ export default function WritingRoomPage() {
               draftRef.current = message.ownDraft ?? "";
             }
             setPeerDraft(message.peerDraft ?? "");
+            setPeerConnected(Boolean(message.peerConnected));
             setLastCompleted(message.lastCompletedMessage ?? "");
           } else if (message.type === "draft") {
             setPeerDraft(message.content ?? "");
