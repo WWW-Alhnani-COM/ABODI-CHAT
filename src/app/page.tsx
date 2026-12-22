@@ -65,7 +65,6 @@ function HomeContent() {
       if (!response.ok) throw new Error(data.error ?? "تعذر الانضمام إلى الغرفة.");
       setRoomId(data.roomId);
       setView("joined");
-      router.replace("/");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "حدث خطأ غير متوقع.");
     } finally {
@@ -118,6 +117,9 @@ function HomeContent() {
                 <button className="secondary-button" onClick={() => navigator.clipboard.writeText(inviteUrl)}>
                   نسخ رابط الدعوة
                 </button>
+                <button className="primary-button" onClick={() => router.push(`/room/${roomId}`)}>
+                  دخول غرفة الكتابة
+                </button>
                 <p className="room-reference">معرّف الغرفة: {roomId}</p>
               </>
             )}
@@ -157,6 +159,7 @@ function HomeContent() {
             <p>تم تأكيد عضويتك في الغرفة الخاصة.</p>
             <div className="notice">تم تجهيز الجلسة الآمنة. واجهة الكتابة المباشرة ستكون في المرحلة التالية.</div>
             <p className="room-reference">معرّف الغرفة: {roomId}</p>
+            <button className="primary-button" onClick={() => router.push(`/room/${roomId}`)}>فتح غرفة الكتابة</button>
           </div>
         )}
       </section>
