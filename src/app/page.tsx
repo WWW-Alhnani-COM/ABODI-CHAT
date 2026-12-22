@@ -157,7 +157,7 @@ function HomeContent() {
             <div className="panel-icon"><Check size={22} /></div>
             <h2>تم الانضمام بنجاح</h2>
             <p>تم تأكيد عضويتك في الغرفة الخاصة.</p>
-            <div className="notice">تم تجهيز الجلسة الآمنة. واجهة الكتابة المباشرة ستكون في المرحلة التالية.</div>
+            <div className="notice">تم تأكيد عضويتك. يمكنك الآن فتح مساحة الكتابة المباشرة.</div>
             <p className="room-reference">معرّف الغرفة: {roomId}</p>
             <button className="primary-button" onClick={() => router.push(`/room/${roomId}`)}>فتح غرفة الكتابة</button>
           </div>
