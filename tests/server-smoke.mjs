@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { request as httpRequest } from "node:http";
 import WebSocket from "ws";
 
 const port = 3187;
@@ -28,6 +29,20 @@ async function waitForHttp() {
     await sleep(500);
   }
   throw new Error("Custom server did not become ready within 20 seconds.");
+}
+
+function requestJoin() {
+  return new Promise((resolve, reject) => {
+    const request = httpRequest(`${baseUrl}/api/rooms/join`, {
+      method: "POST",
+      headers: { Origin: baseUrl, "Content-Type": "application/json" },
+    }, (response) => {
+      response.resume();
+      resolve({ status: response.statusCode, headers: response.headers });
+    });
+    request.on("error", reject);
+    request.end("{");
+  });
 }
 
 function expectUpgradeStatus(origin, expectedStatus) {
@@ -62,21 +77,13 @@ try {
   await waitForHttp();
 
   for (let attempt = 0; attempt < 10; attempt += 1) {
-    const response = await fetch(`${baseUrl}/api/rooms/join`, {
-      method: "POST",
-      headers: { "content-type": "application/json", Origin: baseUrl },
-      body: "{",
-    });
+    const response = await requestJoin();
     if (response.status !== 400) {
       throw new Error(`Expected QR join validation HTTP 400, received ${response.status}.`);
     }
   }
-  const throttledJoin = await fetch(`${baseUrl}/api/rooms/join`, {
-    method: "POST",
-    headers: { "content-type": "application/json", Origin: baseUrl },
-    body: "{",
-  });
-  if (throttledJoin.status !== 429 || !throttledJoin.headers.get("retry-after")) {
+  const throttledJoin = await requestJoin();
+  if (throttledJoin.status !== 429 || !throttledJoin.headers["retry-after"]) {
     throw new Error("QR join rate limit did not return HTTP 429 with Retry-After.");
   }
 
