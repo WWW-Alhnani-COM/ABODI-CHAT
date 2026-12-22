@@ -84,41 +84,10 @@ server.on("upgrade", async (request, socket, head) => {
 wss.on("connection", async (ws) => {
   const roomId = ws.roomId;
   const memberId = ws.memberId;
-  if (!socketsByRoom.has(roomId)) socketsByRoom.set(roomId, new Set());
-  socketsByRoom.get(roomId).add(ws);
-
-  try {
-    const result = await pool.query(
-      `SELECT r.last_completed_message, r.last_completed_at,
-              own.content AS own_draft, peer.content AS peer_draft
-       FROM rooms r
-       LEFT JOIN live_drafts own ON own.room_id = r.id AND own.member_id = $2
-       LEFT JOIN room_members peer_member ON peer_member.room_id = r.id AND peer_member.participant_slot <> $3
-       LEFT JOIN live_drafts peer ON peer.room_id = r.id AND peer.member_id = peer_member.id
-       WHERE r.id = $1 AND r.status = 'active'`,
-      [roomId, memberId, ws.slot],
-    );
-    if (!result.rows[0]) {
-      ws.close(4404, "Room unavailable");
-      return;
-    }
-    const row = result.rows[0];
-    send(ws, {
-      type: "snapshot",
-      lastCompletedMessage: row.last_completed_message,
-      lastCompletedAt: row.last_completed_at,
-      ownDraft: row.own_draft ?? "",
-      peerDraft: row.peer_draft ?? "",
-      peerConnected: [...(socketsByRoom.get(roomId) ?? [])].some((peerSocket) => peerSocket !== ws && peerSocket.slot !== ws.slot),
-    });
-    broadcast(roomId, ws, { type: "presence", connected: true });
-  } catch {
-    ws.close(1011, "Unable to load room");
-    return;
-  }
-
+  let ready = false;
+  const pendingMessages = [];
   let messageQueue = Promise.resolve();
-  ws.on("message", (raw) => {
+  const queueMessage = (raw) => {
     messageQueue = messageQueue.then(async () => {
     const message = parseClientMessage(raw.toString());
     if (!message) {
@@ -194,7 +163,50 @@ wss.on("connection", async (ws) => {
       send(ws, { type: "error", message: "تعذر حفظ المسودة." });
     }
     }).catch(() => send(ws, { type: "error", message: "تعذر معالجة الرسالة." }));
+  };
+  ws.on("message", (raw) => {
+    if (!ready) {
+      pendingMessages.push(raw);
+      return;
+    }
+    queueMessage(raw);
   });
+  if (!socketsByRoom.has(roomId)) socketsByRoom.set(roomId, new Set());
+  socketsByRoom.get(roomId).add(ws);
+
+  try {
+    const result = await pool.query(
+      `SELECT r.last_completed_message, r.last_completed_at,
+              own.content AS own_draft, peer.content AS peer_draft
+       FROM rooms r
+       LEFT JOIN live_drafts own ON own.room_id = r.id AND own.member_id = $2
+       LEFT JOIN room_members peer_member ON peer_member.room_id = r.id AND peer_member.participant_slot <> $3
+       LEFT JOIN live_drafts peer ON peer.room_id = r.id AND peer.member_id = peer_member.id
+       WHERE r.id = $1 AND r.status = 'active'`,
+      [roomId, memberId, ws.slot],
+    );
+    if (!result.rows[0]) {
+      ws.close(4404, "Room unavailable");
+      return;
+    }
+    const row = result.rows[0];
+    send(ws, {
+      type: "snapshot",
+      lastCompletedMessage: row.last_completed_message,
+      lastCompletedAt: row.last_completed_at,
+      ownDraft: row.own_draft ?? "",
+      peerDraft: row.peer_draft ?? "",
+      peerConnected: [...(socketsByRoom.get(roomId) ?? [])].some((peerSocket) => peerSocket !== ws && peerSocket.slot !== ws.slot),
+    });
+    ready = true;
+    for (const pending of pendingMessages.splice(0)) queueMessage(pending);
+    broadcast(roomId, ws, { type: "presence", connected: true });
+  } catch {
+    ws.close(1011, "Unable to load room");
+    return;
+  }
+
+
 
   ws.on("close", () => {
     const roomSockets = socketsByRoom.get(roomId);
