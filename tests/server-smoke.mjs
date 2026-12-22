@@ -47,7 +47,7 @@ function requestJoin() {
 
 function expectUpgradeStatus(origin, expectedStatus) {
   return new Promise((resolve, reject) => {
-    const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, {
+    const socket = new WebSocket(`ws://localhost:${port}/ws`, {
       headers: { Origin: origin },
     });
     let settled = false;
