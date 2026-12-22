@@ -34,6 +34,7 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 server.on("upgrade", async (request, socket, head) => {
   const requestUrl = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
   if (requestUrl.pathname !== "/ws") {
+    if (dev) return;
     socket.destroy();
     return;
   }
