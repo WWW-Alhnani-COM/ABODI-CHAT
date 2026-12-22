@@ -33,7 +33,7 @@ const assert = (condition, message) => {
 };
 
 function createClient(token) {
-  const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, {
+  const socket = new WebSocket(`ws://localhost:${port}/ws`, {
     headers: {
       Origin: baseUrl,
       Cookie: `abodi_session=${token}`,
@@ -124,7 +124,7 @@ async function waitForServer() {
 
 async function expectUnauthorizedSocket() {
   await new Promise((resolve, reject) => {
-    const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, {
+    const socket = new WebSocket(`ws://localhost:${port}/ws`, {
       headers: { Origin: baseUrl },
     });
     const timer = setTimeout(() => {
