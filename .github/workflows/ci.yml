@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, feature/neon-database-foundation]
   push:
-    branches: [main, feature/backend-room-authentication]
+    branches: [main, feature/backend-room-authentication, feature/live-writing-room]
 
 jobs:
   validate:
