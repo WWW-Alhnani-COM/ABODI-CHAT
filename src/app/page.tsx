@@ -1,12 +1,12 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, Check, LockKeyhole, QrCode, Sparkles, UsersRound } from "lucide-react";
 
-type View = "home" | "create" | "join" | "joined";
+type View = "home" | "create" | "join";
 
 function getInviteToken(value: string) {
   const trimmed = value.trim();
@@ -29,6 +29,7 @@ function HomeContent() {
   const [roomId, setRoomId] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const attemptedTokenRef = useRef("");
 
   async function createRoom() {
     setLoading(true);
@@ -46,8 +47,8 @@ function HomeContent() {
     }
   }
 
-  async function joinRoom() {
-    const token = getInviteToken(inviteInput);
+  const joinRoom = useCallback(async (value = inviteInput) => {
+    const token = getInviteToken(value);
     if (!token) {
       setError("أدخل رابط الدعوة أو رمز QR صالحاً.");
       return;
@@ -63,14 +64,18 @@ function HomeContent() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "تعذر الانضمام إلى الغرفة.");
-      setRoomId(data.roomId);
-      setView("joined");
+      router.replace(`/room/${data.roomId}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "حدث خطأ غير متوقع.");
-    } finally {
       setLoading(false);
     }
-  }
+  }, [inviteInput, router]);
+
+  useEffect(() => {
+    if (!urlToken || attemptedTokenRef.current === urlToken) return;
+    attemptedTokenRef.current = urlToken;
+    void joinRoom(urlToken);
+  }, [urlToken, joinRoom]);
 
   return (
     <main className="shell">
@@ -145,23 +150,14 @@ function HomeContent() {
               onChange={(event) => setInviteInput(event.target.value)}
             />
             {error && <p className="error-message" role="alert">{error}</p>}
-            <button className="primary-button" onClick={joinRoom} disabled={loading || !inviteInput.trim()}>
+            <button className="primary-button" onClick={() => void joinRoom()} disabled={loading || !inviteInput.trim()}>
               {loading ? "جارٍ التحقق..." : "الانضمام إلى الغرفة"}
             </button>
             <button className="text-button" onClick={() => { setView("home"); setError(""); }}>رجوع</button>
           </div>
         )}
 
-        {view === "joined" && (
-          <div className="panel">
-            <div className="panel-icon"><Check size={22} /></div>
-            <h2>تم الانضمام بنجاح</h2>
-            <p>تم تأكيد عضويتك في الغرفة الخاصة.</p>
-            <div className="notice">تم تأكيد عضويتك. يمكنك الآن فتح مساحة الكتابة المباشرة.</div>
-            <p className="room-reference">معرّف الغرفة: {roomId}</p>
-            <button className="primary-button" onClick={() => router.push(`/room/${roomId}`)}>فتح غرفة الكتابة</button>
-          </div>
-        )}
+
       </section>
 
       <footer className="footer">
