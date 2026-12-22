@@ -61,8 +61,11 @@ function expectUpgradeStatus(origin, expectedStatus) {
 try {
   await waitForHttp();
   await expectUpgradeStatus("https://invalid.example", 403);
-  await expectUpgradeStatus(baseUrl, 401);
-  process.stdout.write("Custom server smoke test passed.\n");
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await expectUpgradeStatus(baseUrl, 401);
+  }
+  await expectUpgradeStatus(baseUrl, 429);
+  process.stdout.write("Custom server smoke test passed, including WebSocket rate limiting.\n");
 } finally {
   child.kill("SIGTERM");
 }
