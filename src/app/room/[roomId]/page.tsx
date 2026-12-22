@@ -137,7 +137,7 @@ export default function WritingRoomPage() {
     if (draftTimer.current) clearTimeout(draftTimer.current);
     draftTimer.current = setTimeout(() => {
       const sent = transmit({ type: value ? "draft" : "clear", content: value });
-      if (sent) hasLocalEdits.current = false;
+      if (sent && hasSnapshot.current) hasLocalEdits.current = false;
     }, 70);
   }
 
