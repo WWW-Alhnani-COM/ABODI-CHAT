@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import next from "next";
 import { Pool } from "@neondatabase/serverless";
 import { WebSocketServer, WebSocket } from "ws";
+import { parseClientMessage } from "./server/live-protocol.mjs";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "0.0.0.0";
@@ -115,16 +116,9 @@ wss.on("connection", async (ws) => {
   }
 
   ws.on("message", async (raw) => {
-    let message;
-    try {
-      message = JSON.parse(raw.toString());
-    } catch {
-      send(ws, { type: "error", message: "Invalid message format." });
-      return;
-    }
-
-    if (!message || typeof message !== "object" || typeof message.content !== "string" || message.content.length > 10000) {
-      send(ws, { type: "error", message: "Draft must be text up to 10,000 characters." });
+    const message = parseClientMessage(raw.toString());
+    if (!message) {
+      send(ws, { type: "error", message: "صيغة الرسالة غير صالحة أو تجاوزت الحد المسموح." });
       return;
     }
 
