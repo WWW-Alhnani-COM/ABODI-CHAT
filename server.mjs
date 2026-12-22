@@ -4,7 +4,7 @@ import next from "next";
 import { Pool } from "@neondatabase/serverless";
 import { WebSocketServer, WebSocket } from "ws";
 import { parseClientMessage } from "./server/live-protocol.mjs";
-import { RATE_LIMITS, SlidingWindowRateLimiter, getClientIp } from "./server/rate-limit.mjs";
+import { RATE_LIMITS, FixedWindowRateLimiter, getClientIp } from "./server/rate-limit.mjs";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "0.0.0.0";
@@ -13,7 +13,7 @@ const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 const socketsByRoom = new Map();
-const websocketConnectionLimiter = new SlidingWindowRateLimiter(RATE_LIMITS.websocket);
+const websocketConnectionLimiter = new FixedWindowRateLimiter(RATE_LIMITS.websocket);
 
 const hash = (value) => createHash("sha256").update(value, "utf8").digest("hex");
 const send = (socket, payload) => {
