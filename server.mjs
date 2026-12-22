@@ -72,6 +72,7 @@ server.on("upgrade", async (request, socket, head) => {
       ws.roomId = member.room_id;
       ws.memberId = member.member_id;
       ws.slot = member.participant_slot;
+      ws.sessionHash = hash(token);
       wss.emit("connection", ws, request);
     });
   } catch {
@@ -124,6 +125,16 @@ wss.on("connection", async (ws) => {
 
     const content = message.content;
     try {
+      const activeSession = await pool.query(
+        `SELECT 1 FROM room_members m JOIN rooms r ON r.id = m.room_id
+         WHERE m.id = $1 AND m.room_id = $2 AND m.session_token_hash = $3
+           AND m.session_expires_at > now() AND r.status = 'active' LIMIT 1`,
+        [memberId, roomId, ws.sessionHash],
+      );
+      if (!activeSession.rowCount) {
+        ws.close(4401, "Session expired");
+        return;
+      }
       if (message.type === "draft" || message.type === "clear") {
         const nextContent = message.type === "clear" ? "" : content;
         await pool.query(
