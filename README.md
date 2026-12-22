@@ -51,3 +51,16 @@ Room creation, QR invitation issuance, joining, and session validation/revocatio
 - `npm test`
 - `npm run lint`
 - `npm run build`
+
+
+### Database-backed live room integration test
+
+The two-participant integration test starts the production custom server against an isolated PostgreSQL database and verifies simultaneous draft isolation, clear/complete propagation, rejection of a third participant, and rejection of unauthenticated WebSocket access.
+
+Run it with:
+
+```bash
+TEST_DATABASE_URL="postgresql://..." npm run test:integration
+```
+
+In GitHub Actions, configure the repository Actions secret `ABODI_TEST_DATABASE_URL` with a dedicated test database URL to enable this step. Do not point it at the production database: the test creates and deletes its own temporary room records.
