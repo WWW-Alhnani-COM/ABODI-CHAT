@@ -3,7 +3,7 @@ import { request as httpRequest } from "node:http";
 import WebSocket from "ws";
 
 const port = 3187;
-const baseUrl = `http://127.0.0.1:${port}`;
+const baseUrl = `http://localhost:${port}`;
 const child = spawn(process.execPath, ["server.mjs"], {
   env: {
     ...process.env,
