@@ -31,4 +31,6 @@ test("extracts the first proxy address and safely handles missing headers", () =
   assert.equal(getClientIp(headers), "198.51.100.4");
   assert.equal(getClientIp(new Headers({ "x-real-ip": "203.0.113.8" })), "203.0.113.8");
   assert.equal(getClientIp(new Headers()), "unknown");
+  assert.equal(getClientIp({ "x-forwarded-for": "192.0.2.9, 10.0.0.4" }), "192.0.2.9");
+  assert.equal(getClientIp({ "x-real-ip": "203.0.113.10" }), "203.0.113.10");
 });
