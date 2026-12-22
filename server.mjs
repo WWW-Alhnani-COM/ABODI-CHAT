@@ -52,7 +52,7 @@ server.on("upgrade", async (request, socket, head) => {
   const connectionLimit = websocketConnectionLimiter.consume(getClientIp(request.headers));
   if (!connectionLimit.allowed) {
     socket.write(
-      `HTTP/1.1 429 Too Many Requests\\r\\nRetry-After: ${connectionLimit.retryAfterSeconds}\\r\\nConnection: close\\r\\n\\r\\n`,
+      `HTTP/1.1 429 Too Many Requests\r\nRetry-After: ${connectionLimit.retryAfterSeconds}\r\nConnection: close\r\n\r\n`,
     );
     socket.destroy();
     return;
