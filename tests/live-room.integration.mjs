@@ -13,7 +13,7 @@ if (!databaseUrl) {
 }
 
 const port = Number(process.env.TEST_PORT || 3191);
-const baseUrl = `http://127.0.0.1:${port}`;
+const baseUrl = `http://localhost:${port}`;
 const pool = new Pool({ connectionString: databaseUrl, max: 5 });
 const server = spawn(process.execPath, ["server.mjs"], {
   env: {
