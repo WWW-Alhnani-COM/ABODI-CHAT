@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getClientIp, FixedWindowRateLimiter } from "../server/rate-limit.mjs";
+import { getClientIp, FixedWindowRateLimiter } from "../src/lib/rate-limit.mjs";
 
 test("allows the configured number of attempts and rejects the next one", () => {
   const limiter = new FixedWindowRateLimiter({ limit: 2, windowMs: 1_000 });
