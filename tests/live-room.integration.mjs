@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
+import { request as httpRequest } from "node:http";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { Pool } from "@neondatabase/serverless";
@@ -83,6 +84,30 @@ function createClient(token) {
   };
 }
 
+function requestApi(path, { body } = {}) {
+  return new Promise((resolve, reject) => {
+    const request = httpRequest(new URL(path, baseUrl), {
+      method: "POST",
+      headers: {
+        Origin: baseUrl,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+    }, (response) => {
+      const chunks = [];
+      response.on("data", (chunk) => chunks.push(chunk));
+      response.on("end", () => {
+        const raw = Buffer.concat(chunks).toString("utf8");
+        let parsed = null;
+        try { parsed = raw ? JSON.parse(raw) : null; } catch { /* Non-JSON response. */ }
+        resolve({ status: response.statusCode, headers: response.headers, body: parsed });
+      });
+    });
+    request.on("error", reject);
+    if (body !== undefined) request.write(body);
+    request.end();
+  });
+}
+
 async function waitForServer() {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     if (server.exitCode !== null) throw new Error(`Server exited with code ${server.exitCode}.`);
@@ -131,20 +156,14 @@ try {
   await waitForServer();
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const response = await fetch(`${baseUrl}/api/rooms`, {
-      method: "POST",
-      headers: { Origin: baseUrl },
-    });
+    const response = await requestApi("/api/rooms");
     assert(response.status === 201, `Expected room creation HTTP 201, got ${response.status}.`);
-    const created = await response.json();
+    const created = response.body;
     rateLimitedRoomIds.push(created.roomId);
   }
-  const blockedRoomCreation = await fetch(`${baseUrl}/api/rooms`, {
-    method: "POST",
-    headers: { Origin: baseUrl },
-  });
+  const blockedRoomCreation = await requestApi("/api/rooms");
   assert(blockedRoomCreation.status === 429, `Expected room creation rate limit HTTP 429, got ${blockedRoomCreation.status}.`);
-  assert(blockedRoomCreation.headers.get("retry-after"), "Room creation rate limit did not include Retry-After.");
+  assert(blockedRoomCreation.headers["retry-after"], "Room creation rate limit did not include Retry-After.");
 
   const firstToken = secret();
   const secondToken = secret();
@@ -220,11 +239,7 @@ try {
   assert(finalDrafts.get(first.rows[0].id) === "", "Completing the second member's message changed the first member's draft.");
   assert(finalDrafts.get(second.rows[0].id) === "", "Completing a message did not clear its author's draft.");
 
-  const thirdJoin = await fetch(`${baseUrl}/api/rooms/join`, {
-    method: "POST",
-    headers: { "content-type": "application/json", Origin: baseUrl },
-    body: JSON.stringify({ token: inviteToken }),
-  });
+  const thirdJoin = await requestApi("/api/rooms/join", { body: JSON.stringify({ token: inviteToken }) });
   assert(thirdJoin.status === 409, `Expected third participant to be rejected with HTTP 409, got ${thirdJoin.status}.`);
 
   await expectUnauthorizedSocket();
