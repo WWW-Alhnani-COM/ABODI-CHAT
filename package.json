@@ -2,6 +2,9 @@
   "name": "abodi-chat",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,13 +12,13 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@supabase/ssr": "latest",
-    "@supabase/supabase-js": "latest",
+    "@neondatabase/serverless": "latest",
     "lucide-react": "latest",
     "next": "latest",
     "qrcode.react": "latest",
     "react": "latest",
-    "react-dom": "latest"
+    "react-dom": "latest",
+    "server-only": "latest"
   },
   "devDependencies": {
     "@types/node": "latest",
