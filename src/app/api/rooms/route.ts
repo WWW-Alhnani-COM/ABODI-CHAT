@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { RATE_LIMITS, FixedWindowRateLimiter, getClientIp } from "@/lib/rate-limit.mjs";
+import { getPublicAppOrigin } from "@/lib/public-origin.mjs";
 import {
   createSecret,
   hashSecret,
@@ -10,10 +12,19 @@ import {
 export const runtime = "nodejs";
 
 const INVITE_TTL_MINUTES = 10;
+const createRoomLimiter = new FixedWindowRateLimiter(RATE_LIMITS.createRoom);
 
 export async function POST(request: NextRequest) {
   if (!hasSameOrigin(request)) {
     return NextResponse.json({ error: "طلب غير صالح." }, { status: 403 });
+  }
+
+  const rateLimit = createRoomLimiter.consume(getClientIp(request.headers));
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "تجاوزت الحد المسموح لإنشاء الغرف. حاول لاحقاً." },
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
+    );
   }
 
   const sessionToken = createSecret();
@@ -45,7 +56,9 @@ export async function POST(request: NextRequest) {
 
     await client.query("COMMIT");
 
-    const inviteUrl = new URL("/", request.nextUrl.origin);
+    // Build QR links from the public deployment origin, never the internal
+    // bind address (0.0.0.0:PORT) used by the Render web process.
+    const inviteUrl = new URL("/", getPublicAppOrigin(request.headers));
     inviteUrl.searchParams.set("token", inviteToken);
 
     const response = NextResponse.json({

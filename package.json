@@ -6,10 +6,13 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "node server.mjs",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint ."
+    "start": "node server.mjs",
+    "lint": "eslint .",
+    "test": "node --test",
+    "test:server": "node tests/server-smoke.mjs",
+    "test:integration": "node tests/live-room.integration.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "latest",
@@ -18,7 +21,8 @@
     "qrcode.react": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "server-only": "latest"
+    "server-only": "latest",
+    "ws": "latest"
   },
   "devDependencies": {
     "@types/node": "latest",
