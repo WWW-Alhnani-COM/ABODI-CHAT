@@ -1,0 +1,68 @@
+import { spawn } from "node:child_process";
+import WebSocket from "ws";
+
+const port = 3187;
+const baseUrl = `http://127.0.0.1:${port}`;
+const child = spawn(process.execPath, ["server.mjs"], {
+  env: {
+    ...process.env,
+    NODE_ENV: "production",
+    PORT: String(port),
+    DATABASE_URL: "postgresql://test:test@127.0.0.1:5432/test?sslmode=disable",
+    NEXT_TELEMETRY_DISABLED: "1",
+  },
+  stdio: "ignore",
+});
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitForHttp() {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (child.exitCode !== null) throw new Error(`Server exited with code ${child.exitCode}`);
+    try {
+      const response = await fetch(baseUrl);
+      if (response.ok) return;
+    } catch {
+      // The server is still starting.
+    }
+    await sleep(500);
+  }
+  throw new Error("Custom server did not become ready within 20 seconds.");
+}
+
+function expectUpgradeStatus(origin, expectedStatus) {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, {
+      headers: { Origin: origin },
+    });
+    let settled = false;
+
+    socket.on("unexpected-response", (_request, response) => {
+      settled = true;
+      socket.terminate();
+      if (response.statusCode === expectedStatus) resolve();
+      else reject(new Error(`Expected HTTP ${expectedStatus}, received ${response.statusCode}`));
+    });
+    socket.on("open", () => {
+      if (settled) return;
+      settled = true;
+      socket.close();
+      reject(new Error("WebSocket upgrade unexpectedly succeeded without a valid session."));
+    });
+    socket.on("error", (error) => {
+      if (!settled) {
+        settled = true;
+        reject(error);
+      }
+    });
+  });
+}
+
+try {
+  await waitForHttp();
+  await expectUpgradeStatus("https://invalid.example", 403);
+  await expectUpgradeStatus(baseUrl, 401);
+  process.stdout.write("Custom server smoke test passed.\n");
+} finally {
+  child.kill("SIGTERM");
+}
