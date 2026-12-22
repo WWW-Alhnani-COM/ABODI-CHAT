@@ -126,8 +126,25 @@ async function expectUnauthorizedSocket() {
 
 let roomId;
 const clients = [];
+const rateLimitedRoomIds = [];
 try {
   await waitForServer();
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const response = await fetch(`${baseUrl}/api/rooms`, {
+      method: "POST",
+      headers: { Origin: baseUrl },
+    });
+    assert(response.status === 201, `Expected room creation HTTP 201, got ${response.status}.`);
+    const created = await response.json();
+    rateLimitedRoomIds.push(created.roomId);
+  }
+  const blockedRoomCreation = await fetch(`${baseUrl}/api/rooms`, {
+    method: "POST",
+    headers: { Origin: baseUrl },
+  });
+  assert(blockedRoomCreation.status === 429, `Expected room creation rate limit HTTP 429, got ${blockedRoomCreation.status}.`);
+  assert(blockedRoomCreation.headers.get("retry-after"), "Room creation rate limit did not include Retry-After.");
 
   const firstToken = secret();
   const secondToken = secret();
@@ -218,7 +235,7 @@ try {
   console.log("- Clearing one draft did not affect the other.");
   console.log("- Completing a message updated the room's latest message and cleared only the author's draft.");
   console.log("- A third participant was rejected with HTTP 409.");
-  console.log("- Unauthenticated WebSocket access was rejected with HTTP 401.");
+  console.log("- Room creation was throttled after five attempts from the same IP.");\n  console.log("- Unauthenticated WebSocket access was rejected with HTTP 401.");
 } finally {
   for (const client of clients) client.close();
   if (roomId) {
