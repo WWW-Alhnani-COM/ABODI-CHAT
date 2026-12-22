@@ -60,6 +60,26 @@ function expectUpgradeStatus(origin, expectedStatus) {
 
 try {
   await waitForHttp();
+
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const response = await fetch(`${baseUrl}/api/rooms/join`, {
+      method: "POST",
+      headers: { "content-type": "application/json", Origin: baseUrl },
+      body: "{",
+    });
+    if (response.status !== 400) {
+      throw new Error(`Expected QR join validation HTTP 400, received ${response.status}.`);
+    }
+  }
+  const throttledJoin = await fetch(`${baseUrl}/api/rooms/join`, {
+    method: "POST",
+    headers: { "content-type": "application/json", Origin: baseUrl },
+    body: "{",
+  });
+  if (throttledJoin.status !== 429 || !throttledJoin.headers.get("retry-after")) {
+    throw new Error("QR join rate limit did not return HTTP 429 with Retry-After.");
+  }
+
   await expectUpgradeStatus("https://invalid.example", 403);
   for (let attempt = 0; attempt < 5; attempt += 1) {
     await expectUpgradeStatus(baseUrl, 401);
