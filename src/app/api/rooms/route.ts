@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { RATE_LIMITS, FixedWindowRateLimiter, getClientIp } from "../../../../server/rate-limit.mjs";
+import { RATE_LIMITS, FixedWindowRateLimiter, getClientIp } from "@/lib/rate-limit.mjs";
 import {
   createSecret,
   hashSecret,
