@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process";
+import { request as httpRequest } from "node:http";
 import WebSocket from "ws";
 
 const port = 3187;
-const baseUrl = `http://127.0.0.1:${port}`;
+const baseUrl = `http://localhost:${port}`;
 const child = spawn(process.execPath, ["server.mjs"], {
   env: {
     ...process.env,
@@ -30,9 +31,23 @@ async function waitForHttp() {
   throw new Error("Custom server did not become ready within 20 seconds.");
 }
 
+function requestJoin() {
+  return new Promise((resolve, reject) => {
+    const request = httpRequest(`${baseUrl}/api/rooms/join`, {
+      method: "POST",
+      headers: { Origin: baseUrl, "Content-Type": "application/json" },
+    }, (response) => {
+      response.resume();
+      resolve({ status: response.statusCode, headers: response.headers });
+    });
+    request.on("error", reject);
+    request.end("{");
+  });
+}
+
 function expectUpgradeStatus(origin, expectedStatus) {
   return new Promise((resolve, reject) => {
-    const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, {
+    const socket = new WebSocket(`ws://localhost:${port}/ws`, {
       headers: { Origin: origin },
     });
     let settled = false;
@@ -60,9 +75,24 @@ function expectUpgradeStatus(origin, expectedStatus) {
 
 try {
   await waitForHttp();
+
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const response = await requestJoin();
+    if (response.status !== 400) {
+      throw new Error(`Expected QR join validation HTTP 400, received ${response.status}.`);
+    }
+  }
+  const throttledJoin = await requestJoin();
+  if (throttledJoin.status !== 429 || !throttledJoin.headers["retry-after"]) {
+    throw new Error("QR join rate limit did not return HTTP 429 with Retry-After.");
+  }
+
   await expectUpgradeStatus("https://invalid.example", 403);
-  await expectUpgradeStatus(baseUrl, 401);
-  process.stdout.write("Custom server smoke test passed.\n");
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await expectUpgradeStatus(baseUrl, 401);
+  }
+  await expectUpgradeStatus(baseUrl, 429);
+  process.stdout.write("Custom server smoke test passed, including WebSocket rate limiting.\n");
 } finally {
   child.kill("SIGTERM");
 }

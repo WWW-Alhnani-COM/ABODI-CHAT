@@ -4,6 +4,7 @@ import next from "next";
 import { Pool } from "@neondatabase/serverless";
 import { WebSocketServer, WebSocket } from "ws";
 import { parseClientMessage } from "./server/live-protocol.mjs";
+import { RATE_LIMITS, FixedWindowRateLimiter, getClientIp } from "./src/lib/rate-limit.mjs";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "0.0.0.0";
@@ -12,6 +13,7 @@ const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 const socketsByRoom = new Map();
+const websocketConnectionLimiter = new FixedWindowRateLimiter(RATE_LIMITS.websocket);
 
 const hash = (value) => createHash("sha256").update(value, "utf8").digest("hex");
 const send = (socket, payload) => {
@@ -43,6 +45,15 @@ server.on("upgrade", async (request, socket, head) => {
   const expectedOrigin = `${request.headers["x-forwarded-proto"] === "https" ? "https" : "http"}://${request.headers.host}`;
   if (!origin || origin !== expectedOrigin) {
     socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+    socket.destroy();
+    return;
+  }
+
+  const connectionLimit = websocketConnectionLimiter.consume(getClientIp(request.headers));
+  if (!connectionLimit.allowed) {
+    socket.write(
+      `HTTP/1.1 429 Too Many Requests\r\nRetry-After: ${connectionLimit.retryAfterSeconds}\r\nConnection: close\r\n\r\n`,
+    );
     socket.destroy();
     return;
   }

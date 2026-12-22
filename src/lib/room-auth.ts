@@ -59,7 +59,16 @@ export async function getCurrentMember() {
 }
 
 export function hasSameOrigin(request: NextRequest) {
-  return request.headers.get("origin") === request.nextUrl.origin;
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwardedHost || request.headers.get("host");
+  const forwardedProtocol = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const protocol = forwardedProtocol || request.nextUrl.protocol.replace(/:$/, "");
+  const proxyAwareOrigin = host ? `${protocol}://${host}` : null;
+
+  return origin === request.nextUrl.origin || origin === proxyAwareOrigin;
 }
 
 export function isValidInviteToken(value: unknown): value is string {

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
+import { request as httpRequest } from "node:http";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { Pool } from "@neondatabase/serverless";
@@ -12,7 +13,7 @@ if (!databaseUrl) {
 }
 
 const port = Number(process.env.TEST_PORT || 3191);
-const baseUrl = `http://127.0.0.1:${port}`;
+const baseUrl = `http://localhost:${port}`;
 const pool = new Pool({ connectionString: databaseUrl, max: 5 });
 const server = spawn(process.execPath, ["server.mjs"], {
   env: {
@@ -32,7 +33,7 @@ const assert = (condition, message) => {
 };
 
 function createClient(token) {
-  const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, {
+  const socket = new WebSocket(`ws://localhost:${port}/ws`, {
     headers: {
       Origin: baseUrl,
       Cookie: `abodi_session=${token}`,
@@ -83,6 +84,30 @@ function createClient(token) {
   };
 }
 
+function requestApi(path, { body } = {}) {
+  return new Promise((resolve, reject) => {
+    const request = httpRequest(new URL(path, baseUrl), {
+      method: "POST",
+      headers: {
+        Origin: baseUrl,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+    }, (response) => {
+      const chunks = [];
+      response.on("data", (chunk) => chunks.push(chunk));
+      response.on("end", () => {
+        const raw = Buffer.concat(chunks).toString("utf8");
+        let parsed = null;
+        try { parsed = raw ? JSON.parse(raw) : null; } catch { /* Non-JSON response. */ }
+        resolve({ status: response.statusCode, headers: response.headers, body: parsed });
+      });
+    });
+    request.on("error", reject);
+    if (body !== undefined) request.write(body);
+    request.end();
+  });
+}
+
 async function waitForServer() {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     if (server.exitCode !== null) throw new Error(`Server exited with code ${server.exitCode}.`);
@@ -99,7 +124,7 @@ async function waitForServer() {
 
 async function expectUnauthorizedSocket() {
   await new Promise((resolve, reject) => {
-    const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, {
+    const socket = new WebSocket(`ws://localhost:${port}/ws`, {
       headers: { Origin: baseUrl },
     });
     const timer = setTimeout(() => {
@@ -126,8 +151,19 @@ async function expectUnauthorizedSocket() {
 
 let roomId;
 const clients = [];
+const rateLimitedRoomIds = [];
 try {
   await waitForServer();
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const response = await requestApi("/api/rooms");
+    assert(response.status === 201, `Expected room creation HTTP 201, got ${response.status}.`);
+    const created = response.body;
+    rateLimitedRoomIds.push(created.roomId);
+  }
+  const blockedRoomCreation = await requestApi("/api/rooms");
+  assert(blockedRoomCreation.status === 429, `Expected room creation rate limit HTTP 429, got ${blockedRoomCreation.status}.`);
+  assert(blockedRoomCreation.headers["retry-after"], "Room creation rate limit did not include Retry-After.");
 
   const firstToken = secret();
   const secondToken = secret();
@@ -203,11 +239,7 @@ try {
   assert(finalDrafts.get(first.rows[0].id) === "", "Completing the second member's message changed the first member's draft.");
   assert(finalDrafts.get(second.rows[0].id) === "", "Completing a message did not clear its author's draft.");
 
-  const thirdJoin = await fetch(`${baseUrl}/api/rooms/join`, {
-    method: "POST",
-    headers: { "content-type": "application/json", Origin: baseUrl },
-    body: JSON.stringify({ token: inviteToken }),
-  });
+  const thirdJoin = await requestApi("/api/rooms/join", { body: JSON.stringify({ token: inviteToken }) });
   assert(thirdJoin.status === 409, `Expected third participant to be rejected with HTTP 409, got ${thirdJoin.status}.`);
 
   await expectUnauthorizedSocket();
@@ -218,11 +250,15 @@ try {
   console.log("- Clearing one draft did not affect the other.");
   console.log("- Completing a message updated the room's latest message and cleared only the author's draft.");
   console.log("- A third participant was rejected with HTTP 409.");
+  console.log("- Room creation was throttled after five attempts from the same IP.");
   console.log("- Unauthenticated WebSocket access was rejected with HTTP 401.");
 } finally {
   for (const client of clients) client.close();
   if (roomId) {
     await pool.query("DELETE FROM rooms WHERE id = $1", [roomId]).catch(() => undefined);
+  }
+  if (rateLimitedRoomIds.length) {
+    await pool.query("DELETE FROM rooms WHERE id = ANY($1::uuid[])", [rateLimitedRoomIds]).catch(() => undefined);
   }
   await pool.end();
   server.kill("SIGTERM");

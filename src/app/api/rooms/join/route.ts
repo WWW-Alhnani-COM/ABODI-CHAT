@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { RATE_LIMITS, FixedWindowRateLimiter, getClientIp } from "@/lib/rate-limit.mjs";
 import {
   createSecret,
   hashSecret,
@@ -10,9 +11,19 @@ import {
 
 export const runtime = "nodejs";
 
+const joinRoomLimiter = new FixedWindowRateLimiter(RATE_LIMITS.joinRoom);
+
 export async function POST(request: NextRequest) {
   if (!hasSameOrigin(request)) {
     return NextResponse.json({ error: "طلب غير صالح." }, { status: 403 });
+  }
+
+  const rateLimit = joinRoomLimiter.consume(getClientIp(request.headers));
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "تجاوزت الحد المسموح لمحاولات الانضمام. حاول لاحقاً." },
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
+    );
   }
 
   let body: unknown;
